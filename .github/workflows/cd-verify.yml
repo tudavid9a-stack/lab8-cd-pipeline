@@ -1,0 +1,51 @@
+name: Lab 8 CD Verification
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  docker-cd-verify:
+    name: Test App, Multi-stage Docker Build & Compose Stack
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 18
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+
+      - name: Install & Test Express App
+        working-directory: app
+        run: |
+          npm install
+          npm test
+
+      - name: Build Multi-stage vs Fat Docker Images
+        run: |
+          docker build -t devops-lab8-app:1.0 -f Dockerfile .
+          docker build -t devops-lab8-app:fat -f Dockerfile.fat .
+          docker images devops-lab8-app
+
+      - name: Test Single Container Endpoint & Health
+        run: |
+          docker run -d -p 3000:3000 --name lab8-single-test devops-lab8-app:1.0
+          sleep 3
+          curl -f http://localhost:3000/
+          curl -f http://localhost:3000/health
+          docker stop lab8-single-test && docker rm lab8-single-test
+
+      - name: Validate & Run Docker Compose Multi-Container Stack
+        run: |
+          docker compose config -q
+          docker compose up -d
+          sleep 5
+          docker compose ps
+          curl -f http://localhost/
+          curl -f http://localhost/health
+          docker compose down -v

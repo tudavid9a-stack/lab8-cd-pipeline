@@ -1,0 +1,7 @@
+# Non-multi-stage Dockerfile (dùng để so sánh kích thước image với multi-stage Dockerfile)
+FROM node:18-alpine
+WORKDIR /app
+COPY app/ .
+RUN npm install
+EXPOSE 3000
+CMD ["node", "server.js"]
